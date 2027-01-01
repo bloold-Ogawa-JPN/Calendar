@@ -1,4 +1,4 @@
-const CACHE_NAME = "koyomi-v8";
+const CACHE_NAME = "koyomi-v9";
 const APP_FILES = [
   "./",
   "./index.html",

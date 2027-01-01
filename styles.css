@@ -206,6 +206,19 @@ h1 {
   gap: 8px;
 }
 
+.month-today-button {
+  min-width: 58px;
+  min-height: 38px;
+  padding: 8px 12px;
+  background: #fff;
+  white-space: nowrap;
+}
+
+.month-today-button:hover {
+  border-color: #b9cbbd;
+  background: #f7faf6;
+}
+
 .icon-button {
   display: inline-grid;
   width: 38px;
@@ -857,6 +870,13 @@ h1 {
 
   .month-controls {
     gap: 5px;
+  }
+
+  .month-today-button {
+    min-width: 48px;
+    min-height: 34px;
+    padding: 7px 9px;
+    font-size: 11px;
   }
 
   .icon-button {
