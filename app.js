@@ -63,8 +63,8 @@ calendarCard.addEventListener("touchend", (event) => {
 
   if (Math.abs(deltaX) < 35 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) return;
   suppressCalendarClickUntil = Date.now() + 500;
-  // 左スワイプ: 翌月、右スワイプ: 前月
-  moveMonth(deltaX < 0 ? 1 : -1);
+  // 左スワイプ: 前月、右スワイプ: 翌月
+  moveMonth(deltaX < 0 ? -1 : 1);
 }, { passive: true });
 calendarCard.addEventListener("touchcancel", () => {
   swipeStart = null;
