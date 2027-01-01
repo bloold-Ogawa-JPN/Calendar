@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f6f7f2">
+    <meta name="description" content="毎日の予定を、すっきり見やすく。オフラインでも使えるカレンダーアプリです。">
+    <title>こよみ | カレンダー</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="こよみ ホーム">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <rect x="4" y="7" width="24" height="21" rx="6" fill="currentColor"/>
+              <path d="M10 4v6M22 4v6M4 13h24" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="11" cy="19" r="1.5" fill="#fff"/>
+              <circle cx="16" cy="19" r="1.5" fill="#fff"/>
+              <circle cx="21" cy="19" r="1.5" fill="#fff"/>
+              <circle cx="11" cy="24" r="1.5" fill="#fff"/>
+              <circle cx="16" cy="24" r="1.5" fill="#fff"/>
+            </svg>
+          </span>
+          <span class="brand-name">こよみ</span>
+        </a>
+        <button class="today-button" id="today-button" type="button">今日</button>
+      </header>
+
+      <main>
+        <section class="calendar-section" aria-labelledby="page-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">YOUR DAYS, IN ORDER</p>
+              <h1 id="page-title">カレンダー</h1>
+            </div>
+            <button class="add-button" id="add-event-button" type="button">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <span>予定を追加</span>
+            </button>
+          </div>
+
+          <div class="calendar-card">
+            <div class="month-toolbar">
+              <div class="month-label">
+                <h2 id="month-label" aria-live="polite"></h2>
+                <span class="month-caption">あなたのペースで、心地よく。</span>
+              </div>
+              <div class="month-controls" aria-label="月の移動">
+                <button class="icon-button" id="previous-month" type="button" aria-label="前の月">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="icon-button" id="next-month" type="button" aria-label="次の月">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="calendar-grid" role="group" aria-label="月間カレンダー">
+              <div class="weekday sunday">日</div>
+              <div class="weekday">月</div>
+              <div class="weekday">火</div>
+              <div class="weekday">水</div>
+              <div class="weekday">木</div>
+              <div class="weekday">金</div>
+              <div class="weekday saturday">土</div>
+              <div class="days-grid" id="days-grid" role="group" aria-label="日付"></div>
+            </div>
+
+            <div class="calendar-legend" aria-label="予定の種類">
+              <span><i class="legend-dot dot-work"></i>仕事</span>
+              <span><i class="legend-dot dot-personal"></i>プライベート</span>
+              <span><i class="legend-dot dot-health"></i>健康</span>
+              <span><i class="legend-dot dot-family"></i>家族</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="agenda-section" aria-labelledby="agenda-heading">
+          <div class="agenda-heading">
+            <div>
+              <p class="eyebrow">YOUR SCHEDULE</p>
+              <h2 id="agenda-heading"></h2>
+            </div>
+            <span class="event-count" id="event-count"></span>
+          </div>
+          <div class="agenda-list" id="agenda-list" aria-live="polite"></div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span class="footer-sparkle" aria-hidden="true">✳</span>
+        <span>予定はこの端末に保存されます</span>
+        <span class="offline-label"><i></i> オフライン対応</span>
+      </footer>
+    </div>
+
+    <dialog class="event-dialog" id="event-dialog" aria-labelledby="dialog-title">
+      <form class="event-form" id="event-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">MAKE SOME ROOM</p>
+            <h2 id="dialog-title">新しい予定</h2>
+          </div>
+          <button class="icon-button close-button" id="close-dialog" type="button" aria-label="閉じる">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <label class="field">
+          <span>予定の名前</span>
+          <input id="event-title" name="title" type="text" maxlength="80" placeholder="例：チームミーティング" required>
+        </label>
+
+        <label class="field">
+          <span>日付</span>
+          <input id="event-date" name="date" type="date" required>
+        </label>
+
+        <div class="time-fields">
+          <label class="field">
+            <span>開始</span>
+            <input id="event-start" name="start" type="time" value="09:00" required>
+          </label>
+          <span class="time-separator" aria-hidden="true">〜</span>
+          <label class="field">
+            <span>終了</span>
+            <input id="event-end" name="end" type="time" value="10:00" required>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>カテゴリー</span>
+          <select id="event-category" name="category">
+            <option value="work">仕事</option>
+            <option value="personal">プライベート</option>
+            <option value="health">健康</option>
+            <option value="family">家族</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>メモ <small>任意</small></span>
+          <textarea id="event-notes" name="notes" rows="3" maxlength="240" placeholder="場所や持ち物など"></textarea>
+        </label>
+
+        <p class="form-error" id="form-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button class="delete-button" id="delete-event-button" type="button" hidden>予定を削除</button>
+          <button class="save-button" type="submit">保存する</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
