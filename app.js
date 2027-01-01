@@ -9,6 +9,7 @@ const holidayCache = new Map();
 
 const monthLabel = document.querySelector("#month-label");
 const daysGrid = document.querySelector("#days-grid");
+const calendarCard = document.querySelector(".calendar-card");
 const agendaHeading = document.querySelector("#agenda-heading");
 const agendaList = document.querySelector("#agenda-list");
 const eventCount = document.querySelector("#event-count");
@@ -38,6 +39,29 @@ daysGrid.addEventListener("click", (event) => {
   visibleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
   render();
 });
+let swipeStart = null;
+calendarCard.addEventListener("touchstart", (event) => {
+  if (event.changedTouches.length !== 1) return;
+  const touch = event.changedTouches[0];
+  swipeStart = { x: touch.clientX, y: touch.clientY };
+}, { passive: true });
+calendarCard.addEventListener("touchend", (event) => {
+  if (!swipeStart || event.changedTouches.length !== 1) {
+    swipeStart = null;
+    return;
+  }
+
+  const touch = event.changedTouches[0];
+  const deltaX = touch.clientX - swipeStart.x;
+  const deltaY = touch.clientY - swipeStart.y;
+  swipeStart = null;
+
+  if (Math.abs(deltaX) < 50 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) return;
+  moveMonth(deltaX > 0 ? 1 : -1);
+}, { passive: true });
+calendarCard.addEventListener("touchcancel", () => {
+  swipeStart = null;
+}, { passive: true });
 agendaList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-edit-id]");
   if (button) openEventDialog(button.dataset.editId);
