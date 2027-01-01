@@ -42,27 +42,33 @@ daysGrid.addEventListener("click", (event) => {
   visibleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
   render();
 });
-calendarCard.addEventListener("pointerdown", (event) => {
-  if (!event.isPrimary) return;
-  swipeStart = { x: event.clientX, y: event.clientY };
-});
-calendarCard.addEventListener("pointerup", (event) => {
-  if (!swipeStart || !event.isPrimary) {
+calendarCard.addEventListener("touchstart", (event) => {
+  if (event.touches.length !== 1) {
+    swipeStart = null;
+    return;
+  }
+  const touch = event.touches[0];
+  swipeStart = { x: touch.clientX, y: touch.clientY };
+}, { passive: true });
+calendarCard.addEventListener("touchend", (event) => {
+  if (!swipeStart || event.changedTouches.length !== 1) {
     swipeStart = null;
     return;
   }
 
-  const deltaX = event.clientX - swipeStart.x;
-  const deltaY = event.clientY - swipeStart.y;
+  const touch = event.changedTouches[0];
+  const deltaX = touch.clientX - swipeStart.x;
+  const deltaY = touch.clientY - swipeStart.y;
   swipeStart = null;
 
-  if (Math.abs(deltaX) < 40 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) return;
-  suppressCalendarClickUntil = Date.now() + 400;
-  moveMonth(deltaX > 0 ? 1 : -1);
-});
-calendarCard.addEventListener("pointercancel", () => {
+  if (Math.abs(deltaX) < 35 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) return;
+  suppressCalendarClickUntil = Date.now() + 500;
+  // 左スワイプ: 翌月、右スワイプ: 前月
+  moveMonth(deltaX < 0 ? 1 : -1);
+}, { passive: true });
+calendarCard.addEventListener("touchcancel", () => {
   swipeStart = null;
-});
+}, { passive: true });
 agendaList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-edit-id]");
   if (button) openEventDialog(button.dataset.editId);
