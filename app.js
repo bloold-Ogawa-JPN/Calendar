@@ -43,7 +43,7 @@ daysGrid.addEventListener("click", (event) => {
   render();
 });
 calendarCard.addEventListener("touchstart", (event) => {
-  if (event.touches.length !== 1) {
+  if (event.touches.length !== 1 || event.target.closest(".month-controls")) {
     swipeStart = null;
     return;
   }
@@ -73,10 +73,23 @@ agendaList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-edit-id]");
   if (button) openEventDialog(button.dataset.editId);
 });
+let dialogPointerDownOnBackdrop = false;
+eventDialog.addEventListener("pointerdown", (event) => {
+  const rect = eventDialog.getBoundingClientRect();
+  dialogPointerDownOnBackdrop = event.target === eventDialog
+    && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom);
+});
 eventDialog.addEventListener("click", (event) => {
-  if (event.target === eventDialog) eventDialog.close();
+  if (!dialogPointerDownOnBackdrop) return;
+  dialogPointerDownOnBackdrop = false;
+  const rect = eventDialog.getBoundingClientRect();
+  if (event.target === eventDialog
+    && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) {
+    eventDialog.close();
+  }
 });
 eventDialog.addEventListener("close", () => {
+  dialogPointerDownOnBackdrop = false;
   eventForm.reset();
   formError.textContent = "";
   editingId = null;
@@ -108,11 +121,25 @@ function loadEvents() {
 function isValidEvent(event) {
   return event
     && typeof event.id === "string"
+    && event.id.trim().length > 0
     && typeof event.title === "string"
+    && event.title.trim().length > 0
     && isDateKey(event.date)
-    && typeof event.start === "string"
-    && typeof event.end === "string"
+    && isTimeString(event.start)
+    && isTimeString(event.end)
+    && event.end > event.start
+    && (event.notes === undefined || typeof event.notes === "string")
     && Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, event.category);
+}
+
+function isTimeString(value) {
+  return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+function compareEvents(a, b) {
+  return a.start.localeCompare(b.start)
+    || a.end.localeCompare(b.end)
+    || a.title.localeCompare(b.title, "ja");
 }
 
 function startOfDay(date) {
@@ -187,7 +214,7 @@ function getJapaneseHolidays(year) {
 
     if (year >= 1967) add(2, 11, "建国記念の日");
     if (year >= 2020) add(2, 23, "天皇誕生日");
-    else if (year >= 1989) add(12, 23, "天皇誕生日");
+    else if (year >= 1989 && year <= 2018) add(12, 23, "天皇誕生日");
 
     if (year >= 1989) {
       add(4, 29, year >= 2007 ? "昭和の日" : "みどりの日");
@@ -243,27 +270,43 @@ function getJapaneseHolidays(year) {
     }
   }
 
+  const namedHolidays = new Set(holidays.keys());
+
   if (year >= 1986) {
-    const namedHolidays = new Set(holidays.keys());
     const yearEnd = new Date(year, 11, 31);
     for (let date = new Date(year, 0, 2); date < yearEnd; date.setDate(date.getDate() + 1)) {
       const key = dateKey(date);
       const previousKey = dateKey(new Date(year, date.getMonth(), date.getDate() - 1));
       const nextKey = dateKey(new Date(year, date.getMonth(), date.getDate() + 1));
-      if (!namedHolidays.has(key) && namedHolidays.has(previousKey) && namedHolidays.has(nextKey)) {
+      if (date.getDay() !== 0 && !namedHolidays.has(key) && namedHolidays.has(previousKey) && namedHolidays.has(nextKey)) {
         holidays.set(key, "国民の休日");
       }
     }
   }
 
-  const sundayHolidays = [...holidays.keys()].filter((key) => parseDateKey(key).getDay() === 0);
-  sundayHolidays.forEach((key) => {
-    const observed = parseDateKey(key);
-    do {
-      observed.setDate(observed.getDate() + 1);
-    } while (holidays.has(dateKey(observed)));
-    holidays.set(dateKey(observed), "振替休日");
-  });
+  if (year >= 1973) {
+    const sundayHolidays = [...namedHolidays]
+      .filter((key) => {
+        const date = parseDateKey(key);
+        if (date.getDay() !== 0) return false;
+        return year > 1973 || key >= "1973-04-12";
+      })
+      .sort();
+    sundayHolidays.forEach((key) => {
+      const observed = parseDateKey(key);
+      if (year >= 2007) {
+        do {
+          observed.setDate(observed.getDate() + 1);
+        } while (holidays.has(dateKey(observed)));
+        holidays.set(dateKey(observed), "振替休日");
+      } else {
+        observed.setDate(observed.getDate() + 1);
+        if (!holidays.has(dateKey(observed))) {
+          holidays.set(dateKey(observed), "振替休日");
+        }
+      }
+    });
+  }
 
   holidayCache.set(year, holidays);
   return holidays;
@@ -282,7 +325,9 @@ function renderCalendar() {
   for (let index = 0; index < cellCount; index += 1) {
     const date = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), index - leadingDays + 1);
     const key = dateKey(date);
-    const dayEvents = events.filter((item) => item.date === key);
+    const dayEvents = events
+      .filter((item) => item.date === key)
+      .sort(compareEvents);
     const holidayName = getJapaneseHolidays(date.getFullYear()).get(key);
     const button = document.createElement("button");
     button.type = "button";
@@ -312,10 +357,9 @@ function renderCalendar() {
     const dots = document.createElement("span");
     dots.className = "day-dots";
     dots.setAttribute("aria-hidden", "true");
-    const categories = [...new Set(dayEvents.map((item) => item.category))];
-    categories.slice(0, 3).forEach((category) => {
+    dayEvents.slice(0, 3).forEach((item) => {
       const dot = document.createElement("i");
-      dot.className = `day-dot dot-${category}`;
+      dot.className = `day-dot dot-${item.category}`;
       dots.append(dot);
     });
     if (dayEvents.length > 3) {
@@ -333,7 +377,7 @@ function renderAgenda() {
   const key = dateKey(selectedDate);
   const dayEvents = events
     .filter((item) => item.date === key)
-    .sort((a, b) => a.start.localeCompare(b.start));
+    .sort(compareEvents);
 
   agendaHeading.textContent = formatSelectedDate(selectedDate);
   eventCount.textContent = `${dayEvents.length}件の予定`;
@@ -431,29 +475,41 @@ function saveEvent(event) {
   formError.textContent = "";
 
   const formData = new FormData(eventForm);
-  const start = formData.get("start");
-  const end = formData.get("end");
+  const title = String(formData.get("title") ?? "").trim();
+  const start = String(formData.get("start") ?? "");
+  const end = String(formData.get("end") ?? "");
+  if (!title) {
+    formError.textContent = "予定の名前を入力してください。";
+    document.querySelector("#event-title").focus();
+    return;
+  }
+  if (!isTimeString(start) || !isTimeString(end)) {
+    formError.textContent = "正しい時刻を入力してください。";
+    document.querySelector(isTimeString(start) ? "#event-end" : "#event-start").focus();
+    return;
+  }
   if (end <= start) {
     formError.textContent = "終了時刻は開始時刻より後にしてください。";
     document.querySelector("#event-end").focus();
     return;
   }
 
+  const isEditing = Boolean(editingId);
   const item = {
     id: editingId || createId(),
-    title: formData.get("title").trim(),
-    date: formData.get("date"),
+    title,
+    date: String(formData.get("date") ?? ""),
     start,
     end,
-    category: formData.get("category"),
-    notes: formData.get("notes").trim(),
+    category: String(formData.get("category") ?? ""),
+    notes: String(formData.get("notes") ?? "").trim(),
   };
   if (!isValidEvent(item)) {
     formError.textContent = "入力内容を確認してください。";
     return;
   }
 
-  const nextEvents = editingId
+  const nextEvents = isEditing
     ? events.map((saved) => saved.id === editingId ? item : saved)
     : [...events, item];
   if (!persistEvents(nextEvents)) return;
@@ -463,7 +519,7 @@ function saveEvent(event) {
   visibleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
   eventDialog.close();
   render();
-  showToast(editingId ? "予定を更新しました。" : "予定を追加しました。");
+  showToast(isEditing ? "予定を更新しました。" : "予定を追加しました。");
 }
 
 function deleteCurrentEvent() {
